@@ -42,17 +42,18 @@
   }
   /* Upright: the game on top, and the buttons between the two controls. */
   @media (pointer: coarse) and (max-aspect-ratio: 11/10) {
-    main { --pad: min(132px, 34vw); --burn: min(116px, 30vw); display: grid; grid-template: "screen" auto "controls" auto / 100%; align-content: center; justify-items: center; gap: 6px; }
-    canvas { grid-area: screen; width: min(100vw, calc((100svh - var(--pad) - 14px) * 2 / 3)); }
+    main { --pad: min(124px, 32vw); --burn: min(108px, 28vw); padding-bottom: 8px; display: grid; grid-template: "screen" auto "controls" auto / 100%; align-content: center; justify-items: center; gap: 6px; }
+    canvas { grid-area: screen; width: min(100vw, calc((100svh - var(--pad) - 22px) * 2 / 3)); }
     #controls { grid-area: controls; max-width: 460px; padding: 0 12px; }
-    #bar a { font-size: 13px; }
-    #bar { grid-area: controls; align-self: center; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    #bar button { height: 36px; min-width: 80px; font-size: 13px; }
+    #bar a { font-size: 12px; }
+    #bar { grid-area: controls; align-self: center; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   }
   /* Short screens, such as a closed folding phone, give the game more of it. */
   @media (pointer: coarse) and (max-aspect-ratio: 11/10) and (max-height: 620px) {
-    main { --pad: min(124px, 34vw); --burn: min(112px, 30vw); }
-    #bar { gap: 4px; }
-    #bar button { height: 40px; }
+    main { --pad: min(114px, 32vw); --burn: min(100px, 28vw); }
+    #bar { gap: 8px; }
+    #bar button { height: 34px; }
   }
   /* Sideways: the game in the middle, and the controls either side. */
   @media (pointer: coarse) and (min-aspect-ratio: 1101/1000) {
