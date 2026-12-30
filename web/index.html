@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fire Starter (2005)</title>
+<meta name="description" content="Fire Starter, a game made for Allegro Speedhack 2005, now playable in the browser.">
+<style>
+  body { margin: 0; background: #000; color: #66d568; font: 14px/1.6 monospace; text-align: center; }
+  main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  canvas { width: min(100vw, calc((100vh - 70px) * 2 / 3), 400px); aspect-ratio: 2 / 3; image-rendering: pixelated; }
+  section { max-width: 34em; margin: 0 auto; padding: 24px 16px 48px; }
+  h2 { font-size: 14px; margin: 24px 0 4px; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 0; }
+  dt { text-align: right; color: #5bbd63; }
+  dd { margin: 0; text-align: left; }
+  a { color: #a5f0a7; }
+  blockquote { margin: 8px 0; color: #5bbd63; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="screen" width="200" height="300" aria-label="Fire Starter game screen"></canvas>
+  <div>arrows move &middot; A burns &middot; Enter starts/pauses</div>
+  <div>needs a keyboard &middot; <a href="#about">credits &amp; source &darr;</a></div>
+</main>
+<section id="about">
+  <h1>Fire Starter</h1>
+  <p>Made by Cellosoft for Allegro Speedhack, August 2005. Rebuilt in Rust and WebAssembly so it runs in a browser. The music has not been ported yet.</p>
+  <blockquote>You serve Cantido, god of the black flame, and must hinder the city's growth by setting it afire. Trick the fire fighters, hide from the police&hellip; But you mustn't burn everything.</blockquote>
+
+  <h2>Credits</h2>
+  <dl>
+    <dt>Marcello Bastea-Forte</dt><dd>director, lead programmer</dd>
+    <dt>Zack &ldquo;Toasty&rdquo; Fowler</dt><dd>lead artist, sound effects, music</dd>
+    <dt>Travis Skare</dt><dd>additional music</dd>
+    <dt>Rodrigo Monteiro</dt><dd>additional coding</dd>
+    <dt>Maiko</dt><dd>splash art</dd>
+    <dt>X-G</dt><dd>partypack code</dd>
+    <dt>FLCL (Gainax) &amp; The Pillows</dt><dd>game concept, inspiration</dd>
+  </dl>
+  <p>Built with the Allegro library. All sprites drawn in Lascaux.</p>
+
+  <h2>Source</h2>
+  <p>
+    <a href="https://github.com/marcello3d/firestarter">Original 2005 C++</a> &middot;
+    <a href="https://github.com/marcello3d/firestarter/tree/web-port/web">Browser port</a>
+  </p>
+  <p>&copy; 2005 Cellosoft and Marcello Bastea-Forte. Source released under
+    <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">CC BY-NC-SA 2.0</a>.
+    Graphics and music may not be used without permission.</p>
+  <p><a href="/">marcello.cellosoft.com</a></p>
+</section>
+<script src="main.js"></script>
+</body>
+</html>
