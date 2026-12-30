@@ -6,13 +6,13 @@
 <title>Fire Starter (2005)</title>
 <meta name="description" content="Fire Starter, a game made for Allegro Speedhack 2005, now playable in the browser.">
 <style>
+  html { touch-action: pan-y; }
   body { margin: 0; background: #000; color: #66d568; font: 14px/1.6 monospace; text-align: center; }
   main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   canvas { width: min(100vw, calc((100vh - 70px) * 2 / 3), 400px); aspect-ratio: 2 / 3; image-rendering: pixelated; }
   #bar { order: 1; }
   #bar button, #controls { display: none; }
   @media (pointer: coarse) {
-    html { touch-action: pan-y; }
     .keys { display: none; }
     main {
       min-height: 100svh; box-sizing: border-box; position: relative; touch-action: none;

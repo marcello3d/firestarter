@@ -148,8 +148,26 @@ function connectTouch() {
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
 
-  document.getElementById("start").addEventListener("click", () => { tapped |= KEYS.Enter; });
-  document.getElementById("music").addEventListener("click", switchMusic);
+  // Touches act on pointerdown, because their clicks are cancelled below.
+  const onPress = (id, action) => {
+    const button = document.getElementById(id);
+    button.addEventListener("pointerdown", (event) => { if (event.pointerType !== "mouse") action(); });
+    button.addEventListener("click", action);
+  };
+  onPress("start", () => { tapped |= KEYS.Enter; });
+  onPress("music", switchMusic);
+
+  // Safari can zoom on a double tap whatever the page's styles say. Cancelling
+  // the touch is what stops it; links keep working, and the credits still scroll.
+  main.addEventListener("touchstart", (event) => {
+    if (!event.target.closest("a")) event.preventDefault();
+  }, { passive: false });
+  let lastTap = -Infinity;
+  document.addEventListener("touchend", (event) => {
+    if (event.timeStamp - lastTap < 400 && event.cancelable) event.preventDefault();
+    lastTap = event.timeStamp;
+  }, { passive: false });
+  document.addEventListener("dblclick", (event) => event.preventDefault());
   main.addEventListener("contextmenu", (event) => event.preventDefault());
   // Safari ignores the viewport's zoom limit and asks this way instead.
   for (const name of ["gesturestart", "gesturechange"]) {
