@@ -292,7 +292,7 @@ fn load_it(d: &[u8]) -> Module {
         samples: (0..samples).map(load_sample).collect(),
         speed: d[50] as i32,
         tempo: d[51] as i32,
-        gain: 0.34,
+        gain: 0.46,
     }
 }
 
@@ -310,7 +310,7 @@ fn load_xm(d: &[u8]) -> Module {
         samples: Vec::new(),
         speed: speed as i32,
         tempo: tempo as i32,
-        gain: 0.85,
+        gain: 1.2,
     };
 
     for _ in 0..patterns {
