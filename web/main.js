@@ -34,8 +34,13 @@ function startMusic() {
   feedMusic();
 }
 
+function showTune() {
+  document.getElementById("music").textContent = `music ${"AB"[tune]}`;
+}
+
 function switchMusic() {
   tune = 1 - tune;
+  showTune();
   if (audio) startMusic();
 }
 
@@ -156,6 +161,7 @@ function connectTouch() {
   };
   onPress("start", () => { tapped |= KEYS.Enter; });
   onPress("music", switchMusic);
+  showTune();
 
   // Safari can zoom on a double tap whatever the page's styles say. Cancelling
   // the touch is what stops it; links keep working, and the credits still scroll.
