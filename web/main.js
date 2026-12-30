@@ -1,6 +1,7 @@
 // Loads the Rust game and connects it to the canvas, keyboard and speakers.
 const KEYS = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8, KeyA: 16, Enter: 32, ShiftRight: 64, F2: 128 };
-const ASSIST = 256; // steering by touch: slide along walls
+const ASSIST = 256; // steering by touch or controller: slide along walls
+const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = KEYS;
 const SIREN = 1, FIRE = 2, SWITCH_MUSIC = 4;
 
 let held = 0;
@@ -107,6 +108,57 @@ function unlockSound() {
   if (audio.sampleRate !== rate) startMusic(); // headphones came or went
 }
 
+// Turns a thumb or stick position into direction keys. Every street runs
+// diagonally, 27 degrees off level, so diagonals get most of the circle. Edges
+// move away from the current heading, so it does not flicker between two.
+function directionKeys(dx, dy, heading) {
+  const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+  const level = heading === "level" ? 14 : 8, upright = heading === "upright" ? 62 : 68;
+  heading = angle < level ? "level" : angle > upright ? "upright" : "street";
+  let keys = 0;
+  if (heading !== "upright") keys |= dx < 0 ? ArrowLeft : ArrowRight;
+  if (heading !== "level") keys |= dy < 0 ? ArrowUp : ArrowDown;
+  return { keys, heading };
+}
+
+// Game controllers have to be asked, not listened to. Buttons are numbered as on
+// a standard controller, named here as on an Xbox one.
+const BURN_BUTTONS = [0, 2, 5, 7]; // A, X, right shoulder, right trigger
+const MUSIC_BUTTON = 3, START_BUTTON = 9; // Y, Start
+let padHeading = null;
+let padWasDown = new Set(); // buttons down at the last look
+
+function readControllers() {
+  let keys = 0, steering = false;
+  const down = new Set();
+  for (const pad of navigator.getGamepads?.() ?? []) {
+    if (!pad?.connected) continue;
+    pad.buttons.forEach((button, i) => { if (button.pressed) down.add(i); });
+    const [x = 0, y = 0] = pad.axes;
+    if (Math.hypot(x, y) > (padHeading ? 0.3 : 0.4)) {
+      const steer = directionKeys(x, y, padHeading);
+      padHeading = steer.heading;
+      keys |= steer.keys;
+      steering = true;
+    }
+  }
+  if (!steering) padHeading = null;
+  if (!steering) [ArrowUp, ArrowDown, ArrowLeft, ArrowRight].forEach((key, i) => { if (down.has(12 + i)) keys |= key; });
+  if (keys) keys |= ASSIST;
+  if (BURN_BUTTONS.some((i) => down.has(i))) keys |= KEYS.KeyA;
+
+  const pressed = [...down].filter((i) => !padWasDown.has(i));
+  padWasDown = down;
+  if (pressed.includes(START_BUTTON)) tapped |= KEYS.Enter;
+  if (pressed.includes(MUSIC_BUTTON)) switchMusic();
+  // Some browsers only let a key, tap or click turn the sound on, not a controller.
+  if (pressed.length) {
+    if (!audio) unlockSound();
+    else if (audio.state !== "running") audio.resume().catch(() => {});
+  }
+  return keys;
+}
+
 // Touch controls. A thumb anywhere on the left steers and anywhere on the right
 // burns, so neither has to find its button.
 function connectTouch() {
@@ -114,7 +166,6 @@ function connectTouch() {
   const pad = document.getElementById("pad");
   const knob = document.getElementById("knob");
   const burn = document.getElementById("burn");
-  const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = KEYS;
   const DIRECTIONS = ArrowUp | ArrowDown | ArrowLeft | ArrowRight;
   const DEAD = 8, REACH = 36; // pixels
   let thumb = null, centerX = 0, centerY = 0, heading = null;
@@ -134,14 +185,7 @@ function connectTouch() {
     if (distance < DEAD) {
       heading = null;
     } else {
-      // Every street runs diagonally, 27 degrees off level, so diagonals get
-      // most of the circle. Edges move away from the current heading, so it
-      // does not flicker between two.
-      const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
-      const level = heading === "level" ? 14 : 8, upright = heading === "upright" ? 62 : 68;
-      heading = angle < level ? "level" : angle > upright ? "upright" : "street";
-      if (heading !== "upright") keys |= dx < 0 ? ArrowLeft : ArrowRight;
-      if (heading !== "level") keys |= dy < 0 ? ArrowUp : ArrowDown;
+      ({ keys, heading } = directionKeys(dx, dy, heading));
     }
     held = (held & ~DIRECTIONS) | ASSIST | keys;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -249,8 +293,12 @@ async function start() {
   addEventListener("touchend", unlockSound);
   addEventListener("click", unlockSound);
   addEventListener("keyup", (event) => { held &= ~(KEYS[event.code] || 0); });
-  addEventListener("blur", () => { held = 0; game.set_paused(1); });
-  addEventListener("focus", () => game.set_paused(0));
+  let away = false; // another window has the keyboard, so controllers are not for us
+  addEventListener("blur", () => { away = true; held = 0; game.set_paused(1); });
+  addEventListener("focus", () => { away = false; game.set_paused(0); });
+  addEventListener("gamepadconnected", () => {
+    document.querySelector(".keys").textContent = "stick moves \u00b7 A burns \u00b7 Start starts/pauses \u00b7 Y changes music";
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       held = 0;
@@ -267,8 +315,9 @@ async function start() {
   function frame(now) {
     owed += Math.min(now - last, 250);
     last = now;
+    const pad = away || document.hidden ? 0 : readControllers();
     for (; owed >= 10; owed -= 10) {
-      const events = game.tick(held | tapped);
+      const events = game.tick(held | pad | tapped);
       tapped = 0;
       // The original levels, 200 and 100 of 255, drown out the music. These sit under it.
       if (events & SIREN) play("siren", 0.17);

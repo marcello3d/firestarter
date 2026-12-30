@@ -24,6 +24,9 @@ Then open http://localhost:8030. `cargo test --release` plays 20 random games.
 Arrows move, A burns, Enter starts and pauses, right Shift changes
 the music, F2 returns to the title.
 
+Game controllers work too: stick or d-pad moves, A burns, Start starts and
+pauses, Y changes the music.
+
 ## Differences from the original
 
 - `src/music.rs` plays the two tracker modules in `../data`, in place of DUMB.
