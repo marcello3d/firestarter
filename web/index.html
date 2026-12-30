@@ -2,40 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Fire Starter (2005)</title>
 <meta name="description" content="Fire Starter, a game made for Allegro Speedhack 2005, now playable in the browser.">
 <style>
   body { margin: 0; background: #000; color: #66d568; font: 14px/1.6 monospace; text-align: center; }
   main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   canvas { width: min(100vw, calc((100vh - 70px) * 2 / 3), 400px); aspect-ratio: 2 / 3; image-rendering: pixelated; }
-  #controls { display: none; }
+  #bar { order: 1; }
+  #bar button, #controls { display: none; }
   @media (pointer: coarse) {
+    html { touch-action: pan-y; }
     .keys { display: none; }
-    main { min-height: 100svh; touch-action: manipulation; }
-    canvas { width: min(100vw, calc((100svh - 230px) * 2 / 3)); }
-    #controls {
-      display: flex; justify-content: space-between; align-items: center; box-sizing: border-box;
-      width: 100%; max-width: 460px; padding: 0 20px;
-      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    main {
+      min-height: 100svh; box-sizing: border-box; position: relative; touch-action: none;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
     }
-    #pad { width: 150px; height: 150px; border: 2px solid #66d568; border-radius: 50%; position: relative; }
-    #pad span { position: absolute; inset: 6px; display: flex; justify-content: center; pointer-events: none; }
+    canvas { width: min(100vw, calc((100svh - 220px) * 2 / 3)); }
+    #bar { order: 0; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; width: 100%; max-width: 460px; padding: 0 12px; }
+    #bar button { display: block; font: inherit; color: #66d568; background: #000; border: 2px solid #66d568; border-radius: 22px; height: 44px; min-width: 84px; }
+    #bar button:active, #burn.down { background: #1c4a1d; }
+    #controls { display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; width: 100%; max-width: 460px; padding: 0 20px; }
+    #pad, #burn { width: 144px; height: 144px; box-sizing: border-box; border: 2px solid #66d568; border-radius: 50%; position: relative; }
+    #burn { width: 124px; height: 124px; display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1.2; }
+    #pad span { position: absolute; inset: 4px; display: flex; justify-content: center; }
     #pad span:nth-child(2) { transform: rotate(90deg); }
     #pad span:nth-child(3) { transform: rotate(180deg); }
     #pad span:nth-child(4) { transform: rotate(270deg); }
-    #controls button { font: inherit; color: #66d568; background: #000; border: 2px solid #66d568; border-radius: 22px; min-height: 44px; padding: 0 14px; touch-action: none; }
-    #controls button:active { background: #1c4a1d; }
-    #small { display: flex; flex-direction: column; gap: 14px; }
-    #controls #burn { width: 96px; height: 96px; border-radius: 50%; font-size: 18px; line-height: 1.2; }
+    #knob { position: absolute; inset: 44px; border-radius: 50%; background: #66d568; opacity: 0.6; }
   }
   @media (pointer: coarse) and (orientation: landscape) {
-    main { position: relative; }
-    canvas { width: calc((100svh - 40px) * 2 / 3); }
-    #controls { position: absolute; inset: 0; max-width: none; pointer-events: none; padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
-    #controls > * { pointer-events: auto; }
-    #small { position: absolute; right: max(20px, env(safe-area-inset-right)); top: 16px; flex-direction: row; }
-    main > div:last-child { position: relative; }
+    canvas { width: calc((100svh - 16px) * 2 / 3); }
+    #bar, #controls { position: absolute; max-width: none; padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+    #bar { top: 12px; }
+    #bar a { position: absolute; top: 48px; right: max(20px, env(safe-area-inset-right)); }
+    #controls { bottom: 24px; }
   }
   section { max-width: 34em; margin: 0 auto; padding: 24px 16px 48px; }
   h2 { font-size: 14px; margin: 24px 0 4px; }
@@ -48,17 +49,17 @@
 </head>
 <body>
 <main>
+  <div id="bar">
+    <button id="start">start</button>
+    <div class="keys">arrows move &middot; A burns &middot; Enter starts/pauses &middot; right Shift changes music</div>
+    <a href="#about">credits &amp; source &darr;</a>
+    <button id="music">music</button>
+  </div>
   <canvas id="screen" width="200" height="300" aria-label="Fire Starter game screen"></canvas>
   <div id="controls">
-    <div id="pad" role="img" aria-label="Direction pad"><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span></div>
-    <div id="small">
-      <button data-key="Enter">start</button>
-      <button id="music">music</button>
-    </div>
-    <button id="burn" data-key="KeyA">A<br>burn</button>
+    <div id="pad" role="img" aria-label="Direction pad"><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span><span>&#9650;&#xFE0E;</span><div id="knob"></div></div>
+    <div id="burn" role="img" aria-label="Burn button">A<br>burn</div>
   </div>
-  <div class="keys">arrows move &middot; A burns &middot; Enter starts/pauses &middot; right Shift changes music</div>
-  <div><a href="#about">credits &amp; source &darr;</a></div>
 </main>
 <section id="about">
   <h1>Fire Starter</h1>

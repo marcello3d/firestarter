@@ -69,45 +69,92 @@ function unlockSound() {
   else if (audio.state !== "running") audio.resume();
 }
 
-// Touch buttons. The pad follows a sliding thumb and allows diagonals.
+// Touch controls. A thumb anywhere on the left steers and anywhere on the right
+// burns, so neither has to find its button.
 function connectTouch() {
+  const main = document.querySelector("main");
   const pad = document.getElementById("pad");
-  const DIRECTIONS = KEYS.ArrowUp | KEYS.ArrowDown | KEYS.ArrowLeft | KEYS.ArrowRight;
-  let thumb = null;
-  const steer = (event) => {
-    const box = pad.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width - 0.5;
-    const y = (event.clientY - box.top) / box.height - 0.5;
-    const distance = Math.hypot(x, y);
-    let bits = 0;
-    if (distance > 0.08) {
-      if (x / distance > 0.38) bits |= KEYS.ArrowRight;
-      if (x / distance < -0.38) bits |= KEYS.ArrowLeft;
-      if (y / distance > 0.38) bits |= KEYS.ArrowDown;
-      if (y / distance < -0.38) bits |= KEYS.ArrowUp;
-    }
-    held = (held & ~DIRECTIONS) | bits;
-    tapped |= bits;
-  };
-  pad.addEventListener("pointerdown", (event) => {
-    thumb = event.pointerId;
-    pad.setPointerCapture(thumb);
-    steer(event);
-  });
-  pad.addEventListener("pointermove", (event) => { if (event.pointerId === thumb) steer(event); });
-  pad.addEventListener("lostpointercapture", () => { thumb = null; held &= ~DIRECTIONS; });
+  const knob = document.getElementById("knob");
+  const burn = document.getElementById("burn");
+  const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = KEYS;
+  const DIRECTIONS = ArrowUp | ArrowDown | ArrowLeft | ArrowRight;
+  // Clockwise from right, an eighth of a turn each.
+  const EIGHTHS = [
+    ArrowRight, ArrowRight | ArrowDown, ArrowDown, ArrowDown | ArrowLeft,
+    ArrowLeft, ArrowLeft | ArrowUp, ArrowUp, ArrowUp | ArrowRight,
+  ];
+  const DEAD = 10, REACH = 48; // pixels
+  let thumb = null, centerX = 0, centerY = 0, eighth = null;
+  const burning = new Set();
 
-  for (const button of document.querySelectorAll("button[data-key]")) {
-    const bit = KEYS[button.dataset.key];
-    button.addEventListener("pointerdown", (event) => {
-      button.setPointerCapture(event.pointerId);
-      held |= bit;
-      tapped |= bit;
-    });
-    button.addEventListener("lostpointercapture", () => { held &= ~bit; });
+  function steer(x, y) {
+    let dx = x - centerX, dy = y - centerY;
+    const distance = Math.hypot(dx, dy);
+    if (distance > REACH) {
+      // The center trails behind the thumb, so turning back is always quick.
+      centerX += dx * (1 - REACH / distance);
+      centerY += dy * (1 - REACH / distance);
+      dx = x - centerX;
+      dy = y - centerY;
+    }
+    if (distance < DEAD) {
+      eighth = null;
+    } else {
+      // Streets drop one pixel for every two across, so stretch the angle to
+      // match: pointing along a street then walks along it.
+      const turn = (Math.atan2(dy * 2, dx) / (Math.PI / 4) + 8) % 8;
+      const off = eighth === null ? 8 : Math.abs(((turn - eighth + 12) % 8) - 4);
+      if (off > 0.7) eighth = Math.round(turn) % 8; // past halfway, so it does not flicker
+    }
+    held = (held & ~DIRECTIONS) | (eighth === null ? 0 : EIGHTHS[eighth]);
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
+
+  main.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && !event.target.closest("#controls")) return;
+    if (event.target.closest("button, a")) return;
+    if (event.clientX < innerWidth / 2) {
+      if (thumb !== null) return;
+      thumb = event.pointerId;
+      const box = pad.getBoundingClientRect();
+      const padX = box.left + box.width / 2, padY = box.top + box.height / 2;
+      const onPad = Math.hypot(event.clientX - padX, event.clientY - padY) < box.width / 2;
+      centerX = onPad ? padX : event.clientX;
+      centerY = onPad ? padY : event.clientY;
+      eighth = null;
+      steer(event.clientX, event.clientY);
+      tapped |= held & DIRECTIONS;
+    } else {
+      burning.add(event.pointerId);
+      held |= KEYS.KeyA;
+      tapped |= KEYS.KeyA;
+      burn.classList.add("down");
+    }
+  });
+  addEventListener("pointermove", (event) => {
+    if (event.pointerId === thumb) steer(event.clientX, event.clientY);
+  });
+  const release = (event) => {
+    if (event.pointerId === thumb) {
+      thumb = null;
+      held &= ~DIRECTIONS;
+      knob.style.transform = "";
+    }
+    if (burning.delete(event.pointerId) && !burning.size) {
+      held &= ~KEYS.KeyA;
+      burn.classList.remove("down");
+    }
+  };
+  addEventListener("pointerup", release);
+  addEventListener("pointercancel", release);
+
+  document.getElementById("start").addEventListener("click", () => { tapped |= KEYS.Enter; });
   document.getElementById("music").addEventListener("click", switchMusic);
-  document.getElementById("controls").addEventListener("contextmenu", (event) => event.preventDefault());
+  main.addEventListener("contextmenu", (event) => event.preventDefault());
+  // Safari ignores the viewport's zoom limit and asks this way instead.
+  for (const name of ["gesturestart", "gesturechange"]) {
+    document.addEventListener(name, (event) => event.preventDefault(), { passive: false });
+  }
 }
 
 function play(name, volume) {
