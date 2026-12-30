@@ -168,6 +168,11 @@ function connectTouch() {
     lastTap = event.timeStamp;
   }, { passive: false });
   document.addEventListener("dblclick", (event) => event.preventDefault());
+  // Scrolls to the credits without adding #about to the address.
+  document.querySelector('a[href="#about"]').addEventListener("click", (event) => {
+    event.preventDefault();
+    document.getElementById("about").scrollIntoView({ behavior: "smooth" });
+  });
   main.addEventListener("contextmenu", (event) => event.preventDefault());
   // Safari ignores the viewport's zoom limit and asks this way instead.
   for (const name of ["gesturestart", "gesturechange"]) {
