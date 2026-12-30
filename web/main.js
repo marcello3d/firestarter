@@ -13,11 +13,24 @@ let tune = Math.floor(Math.random() * 2);
 let musicEnd = 0; // when the music scheduled so far runs out
 let musicVoices = [];
 
+let openedAt = 0;
+let clock = 0, clockMovedAt = 0; // the sound clock stands still while sound is frozen
+
+function openAudio() {
+  audio?.close().catch(() => {});
+  audio = new AudioContext();
+  openedAt = clockMovedAt = performance.now();
+  clock = 0;
+  musicVoices = [];
+  musicEnd = 0;
+  fireVoice = null;
+}
+
 async function loadSounds() {
   // iPhone and iPad silence web audio when the ringer is off, unless the page
   // says it is playing media.
   if (navigator.audioSession) navigator.audioSession.type = "playback";
-  audio = new AudioContext();
+  openAudio();
   startMusic();
   setInterval(feedMusic, 100);
   for (const name of ["siren", "fire"]) {
@@ -46,6 +59,10 @@ function switchMusic() {
 
 // Keeps about a second of music scheduled, in pieces that join exactly.
 function feedMusic() {
+  if (audio.currentTime !== clock) {
+    clock = audio.currentTime;
+    clockMovedAt = performance.now();
+  }
   if (audio.state !== "running") return;
   const frames = Math.round(audio.sampleRate / 4);
   if (musicEnd < audio.currentTime) {
@@ -69,10 +86,25 @@ function feedMusic() {
   }
 }
 
-// Browsers only allow sound after a key press, tap or click.
+// Browsers only allow sound after a key press, tap or click. After switching
+// apps, an iPhone can leave the sound frozen for good, sometimes while calling
+// it "running", so a tap then opens it afresh. The tune carries on from where
+// it was, because the game keeps its place.
 function unlockSound() {
-  if (!audio) loadSounds();
-  else if (audio.state !== "running") audio.resume();
+  if (!audio) {
+    loadSounds();
+    return;
+  }
+  const now = performance.now();
+  const frozen = audio.state !== "running" || now - clockMovedAt > 500;
+  if (!frozen) return;
+  if (now - openedAt < 1000) {
+    audio.resume().catch(() => {}); // still starting up
+    return;
+  }
+  const rate = audio.sampleRate;
+  openAudio();
+  if (audio.sampleRate !== rate) startMusic(); // headphones came or went
 }
 
 // Touch controls. A thumb anywhere on the left steers and anywhere on the right
@@ -223,7 +255,7 @@ async function start() {
       game.set_paused(1);
       audio?.suspend();
     } else {
-      audio?.resume();
+      audio?.resume().catch(() => {});
     }
   });
 
