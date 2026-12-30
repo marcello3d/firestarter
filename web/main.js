@@ -9,11 +9,20 @@ const sounds = {};
 let fireVoice;
 
 async function loadSounds() {
+  // iPhone and iPad silence web audio when the ringer is off, unless the page
+  // says it is playing media.
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
   audio = new AudioContext();
   for (const name of ["siren", "fire"]) {
     const data = await (await fetch(`assets/${name}.wav`)).arrayBuffer();
     sounds[name] = await audio.decodeAudioData(data);
   }
+}
+
+// Browsers only allow sound after a key press, tap or click.
+function unlockSound() {
+  if (!audio) loadSounds();
+  else audio.resume();
 }
 
 function play(name, volume) {
@@ -34,15 +43,15 @@ async function start() {
   const context = document.getElementById("screen").getContext("2d");
 
   addEventListener("keydown", (event) => {
-    // Browsers only allow sound after a key press or click.
-    if (!audio) loadSounds();
-    else audio.resume();
+    unlockSound();
     const bit = KEYS[event.code];
     if (!bit || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     held |= bit;
     if (!event.repeat) tapped |= bit;
   });
+  addEventListener("touchend", unlockSound);
+  addEventListener("click", unlockSound);
   addEventListener("keyup", (event) => { held &= ~(KEYS[event.code] || 0); });
   addEventListener("blur", () => { held = 0; game.set_paused(1); });
   addEventListener("focus", () => game.set_paused(0));
