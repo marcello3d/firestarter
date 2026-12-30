@@ -149,7 +149,7 @@ function connectTouch() {
 
   main.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && !event.target.closest("#controls")) return;
-    if (event.target.closest("button, a")) return;
+    if (event.target.closest("#bar")) return;
     if (event.clientX < innerWidth / 2) {
       if (thumb !== null) return;
       thumb = event.pointerId;
@@ -185,20 +185,27 @@ function connectTouch() {
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
 
-  // Touches act on pointerdown, because their clicks are cancelled below.
+  // The buttons act when a finger lifts, and not at all if it swiped, since a
+  // swipe there scrolls the page. Their touch clicks are cancelled below.
+  const bar = document.getElementById("bar");
   const onPress = (id, action) => {
     const button = document.getElementById(id);
-    button.addEventListener("pointerdown", (event) => { if (event.pointerType !== "mouse") action(); });
-    button.addEventListener("click", action);
+    button.addEventListener("pointerup", (event) => { if (event.pointerType !== "mouse") action(); });
+    button.addEventListener("click", (event) => { event.preventDefault(); action(); });
   };
   onPress("start", () => { tapped |= KEYS.Enter; });
   onPress("music", switchMusic);
+  // Scrolls without adding #about to the address.
+  onPress("credits", () => document.getElementById("about").scrollIntoView({ behavior: "smooth" }));
   showTune();
 
   // Safari can zoom on a double tap whatever the page's styles say. Cancelling
-  // the touch is what stops it; links keep working, and the credits still scroll.
+  // the touch is what stops it.
   main.addEventListener("touchstart", (event) => {
-    if (!event.target.closest("a")) event.preventDefault();
+    if (!bar.contains(event.target)) event.preventDefault();
+  }, { passive: false });
+  bar.addEventListener("touchend", (event) => {
+    if (event.cancelable) event.preventDefault();
   }, { passive: false });
   let lastTap = -Infinity;
   document.addEventListener("touchend", (event) => {
@@ -206,11 +213,6 @@ function connectTouch() {
     lastTap = event.timeStamp;
   }, { passive: false });
   document.addEventListener("dblclick", (event) => event.preventDefault());
-  // Scrolls to the credits without adding #about to the address.
-  document.querySelector('a[href="#about"]').addEventListener("click", (event) => {
-    event.preventDefault();
-    document.getElementById("about").scrollIntoView({ behavior: "smooth" });
-  });
   main.addEventListener("contextmenu", (event) => event.preventDefault());
   // Safari ignores the viewport's zoom limit and asks this way instead.
   for (const name of ["gesturestart", "gesturechange"]) {
