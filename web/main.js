@@ -225,11 +225,12 @@ async function start() {
     for (; owed >= 10; owed -= 10) {
       const events = game.tick(held | tapped);
       tapped = 0;
-      if (events & SIREN) play("siren", 200 / 255);
+      // The original levels, 200 and 100 of 255, drown out the music here.
+      if (events & SIREN) play("siren", 0.38);
       if (events & SWITCH_MUSIC) switchMusic();
       if (events & FIRE) {
         fireVoice?.stop();
-        fireVoice = play("fire", 100 / 255);
+        fireVoice = play("fire", 0.2);
       }
     }
     const pointer = game.render(); // may grow memory, so read buffer afterwards

@@ -292,7 +292,7 @@ fn load_it(d: &[u8]) -> Module {
         samples: (0..samples).map(load_sample).collect(),
         speed: d[50] as i32,
         tempo: d[51] as i32,
-        gain: 0.16,
+        gain: 0.34,
     }
 }
 
@@ -310,7 +310,7 @@ fn load_xm(d: &[u8]) -> Module {
         samples: Vec::new(),
         speed: speed as i32,
         tempo: tempo as i32,
-        gain: 0.52,
+        gain: 0.85,
     };
 
     for _ in 0..patterns {
@@ -545,7 +545,7 @@ impl Player {
         let decay = (-1.0 / (0.002 * self.rate)).exp();
         for frame in output.chunks_exact_mut(2) {
             for side in 0..2 {
-                frame[side] = (frame[side] + self.residue[side]) * self.module.gain;
+                frame[side] = soften((frame[side] + self.residue[side]) * self.module.gain);
                 self.residue[side] *= decay;
             }
         }
@@ -725,6 +725,14 @@ fn filter(cutoff: f32, resonance: f32, rate: f32) -> [f32; 3] {
     let a = 1.0 / (1.0 + d + e);
     let c = -e * a;
     [a, 1.0 - a - c, c]
+}
+
+/// Rounds off the loudest peaks, so the music can play loud without clipping.
+fn soften(value: f32) -> f32 {
+    const KNEE: f32 = 0.6;
+    const ROOM: f32 = 0.3;
+    let over = value.abs() - KNEE;
+    if over <= 0.0 { value } else { (KNEE + ROOM * (over / ROOM).tanh()).copysign(value) }
 }
 
 #[cfg(test)]
