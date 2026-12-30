@@ -50,9 +50,10 @@
   }
   section { max-width: 34em; margin: 0 auto; padding: 24px 16px 48px; }
   h2 { font-size: 14px; margin: 24px 0 4px; }
-  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 0; }
-  dt { text-align: right; color: #5bbd63; }
-  dd { margin: 0; text-align: left; }
+  dl { margin: 12px 0 24px; }
+  dt { font-weight: bold; }
+  dd { margin: 0 0 14px; color: #5bbd63; text-wrap: balance; }
+  section p, blockquote { text-wrap: balance; }
   a { color: #a5f0a7; }
   blockquote { margin: 8px 0; color: #5bbd63; }
 </style>
@@ -80,7 +81,7 @@
   <h2>Credits</h2>
   <dl>
     <dt>Marcello Bastea-Forte</dt><dd>director, lead programmer</dd>
-    <dt>Zack &ldquo;Toasty&rdquo; Fowler</dt><dd>lead artist, sound effects, &ldquo;Little Busters&rdquo; remix</dd>
+    <dt>Zack &ldquo;Toasty&rdquo; Fowler</dt><dd>lead artist, sound effects,<br>&ldquo;Little Busters&rdquo; remix</dd>
     <dt>Travis Skare</dt><dd>&ldquo;Hybrid Rainbow&rdquo; remix</dd>
     <dt>Rodrigo Monteiro</dt><dd>additional coding</dd>
     <dt>Maiko</dt><dd>splash art</dd>
@@ -94,7 +95,7 @@
     <a href="https://github.com/marcello3d/firestarter">Original 2005 C++</a> &middot;
     <a href="https://github.com/marcello3d/firestarter/tree/web-port/web">Browser port</a>
   </p>
-  <p>&copy; 2005 Cellosoft and Marcello Bastea-Forte. Source released under
+  <p>&copy; 2005 Cellosoft and <span style="white-space: nowrap">Marcello Bastea-Forte</span>. Source released under
     <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">CC BY-NC-SA 2.0</a>.
     Graphics and music may not be used without permission.</p>
   <p><a href="/">marcello.cellosoft.com</a></p>
