@@ -2,12 +2,14 @@
 
 mod game;
 mod gfx;
+mod music;
 mod sprite;
 
 use std::cell::RefCell;
 
 use game::{Game, HEIGHT, WIDTH};
 use gfx::Bitmap;
+use music::Player;
 
 struct State {
     game: Game,
@@ -16,6 +18,7 @@ struct State {
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
+    static MUSIC: RefCell<Option<Player>> = const { RefCell::new(None) };
 }
 
 fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -48,5 +51,22 @@ pub extern "C" fn render() -> *const u8 {
     with(|s| {
         s.game.draw(&mut s.screen);
         s.screen.px.as_ptr().cast()
+    })
+}
+
+/// Starts tune 0 or 1 from the top, at the given sample rate.
+#[no_mangle]
+pub extern "C" fn music_start(tune: u32, rate: f32) {
+    MUSIC.with(|m| *m.borrow_mut() = Some(Player::new(tune, rate)));
+}
+
+/// Plays on and returns a pointer to that many frames of stereo f32.
+#[no_mangle]
+pub extern "C" fn music_render(frames: usize) -> *const f32 {
+    MUSIC.with(|m| {
+        let mut music = m.borrow_mut();
+        let player = music.as_mut().expect("music_start() was not called");
+        player.render(frames);
+        player.output.as_ptr()
     })
 }

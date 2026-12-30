@@ -21,11 +21,14 @@ Then open http://localhost:8030. `cargo test --release` plays 20 random games.
 
 ## Controls
 
-Arrows move, A burns, Enter starts and pauses, F2 returns to the title.
+Arrows move, A burns, Enter starts and pauses, right Shift changes
+the music, F2 returns to the title.
 
 ## Differences from the original
 
-- No music yet. The two tracker modules in `../data` are not played.
+- `src/music.rs` plays the two tracker modules in `../data`, in place of DUMB.
+  It supports only the effects those two files use.
+- Touch screens get a direction pad and buttons.
 - Enter on the title screen starts the game without also pausing it, and after
   game over it stops at the title instead of skipping straight to a new game.
 - Escape and F9 (quit, fullscreen) are left to the browser.
