@@ -12,6 +12,7 @@ pub const A: u32 = 16;
 pub const START: u32 = 32;
 pub const SELECT: u32 = 64;
 pub const TITLE: u32 = 128; // F2
+pub const ASSIST: u32 = 256; // steering by touch: slide along walls
 
 pub const SOUND_SIREN: u32 = 1;
 pub const SOUND_FIRE: u32 = 2;
@@ -264,6 +265,8 @@ struct Player {
     my: i32,
     px: i32,
     py: i32,
+    slide: i32,  // side picked for sliding along a wall, 0 when not sliding
+    clear: i32,  // steps walked since the last slide
     anim: Animator,
 }
 
@@ -358,7 +361,7 @@ impl Game {
         let assets = Assets::load();
         let mut rng = Rng::new(seed);
         let city = City::new(&mut rng);
-        let player = Player { x: 0.0, y: 0.0, start: (0.0, 0.0), mx: 0, my: 0, px: 0, py: 0, anim: Animator::new() };
+        let player = Player { x: 0.0, y: 0.0, start: (0.0, 0.0), mx: 0, my: 0, px: 0, py: 0, slide: 0, clear: 0, anim: Animator::new() };
         let mut game = Game {
             assets,
             rng,
@@ -522,6 +525,7 @@ impl Game {
         let burn = self.down(A);
         let (a, city, p) = (&self.assets, &self.city, &mut self.player);
 
+        let before = (p.x, p.y);
         p.x += dx as f32 * 0.5;
         (p.mx, p.my) = a.cell_at(p.x, p.y);
         if city.kind(p.mx, p.my) >= 100 {
@@ -531,6 +535,48 @@ impl Game {
         (p.mx, p.my) = a.cell_at(p.x, p.y);
         if city.kind(p.mx, p.my) >= 100 {
             p.y -= dy as f32 * 0.25;
+        }
+
+        // Not in the original. A thumb is less exact than arrow keys, so walking
+        // straight into a wall follows the street instead of stopping. Burning
+        // still stops, to stay beside the building.
+        if self.keys & ASSIST != 0 && !burn && (dx == 0) != (dy == 0) {
+            if (p.x, p.y) != before {
+                p.clear += 1;
+                if p.clear > 20 {
+                    p.slide = 0;
+                }
+            } else {
+                // Walls are pixel stairs, so a step along one is diagonal or,
+                // where that catches on a stair, just sideways.
+                let step = |(x, y): (f32, f32), side: i32| {
+                    let (sx, sy) = if dx != 0 { (0, side) } else { (side, 0) };
+                    let side_only = (x + sx as f32 * 0.5, y + sy as f32 * 0.25);
+                    let diagonal = (side_only.0 + dx as f32 * 0.5, side_only.1 + dy as f32 * 0.25);
+                    [diagonal, side_only].into_iter().find(|&(x, y)| {
+                        let (mx, my) = a.cell_at(x, y);
+                        city.kind(mx, my) < 100
+                    })
+                };
+                if p.slide == 0 {
+                    // Pick the side that leads further on.
+                    let ahead = |side| {
+                        let mut at = before;
+                        for _ in 0..160 {
+                            let Some(next) = step(at, side) else { break };
+                            at = next;
+                        }
+                        (at.0 - before.0) * dx as f32 + (at.1 - before.1) * 2.0 * dy as f32
+                    };
+                    p.slide = if ahead(1) >= ahead(-1) { 1 } else { -1 };
+                }
+                if let Some(next) = step(before, p.slide) {
+                    (p.x, p.y) = next;
+                }
+                p.clear = 0;
+            }
+        } else {
+            p.slide = 0;
         }
 
         if dx != 0 || dy != 0 {
@@ -875,5 +921,33 @@ mod tests {
         }
         println!("{endings} of 20 games ended, best score {best}");
         assert!(endings > 0);
+    }
+
+    /// Holding one direction gets further with the touch assist, and never
+    /// ends up inside a building.
+    #[test]
+    fn assist_slides_along_walls() {
+        let walk = |seed, keys| {
+            let mut game = Game::new(seed);
+            game.update(START);
+            game.update(0);
+            game.cars.clear();
+            let start = (game.player.x, game.player.y);
+            for _ in 0..500 {
+                game.update(keys);
+                let (mx, my) = game.assets.cell_at(game.player.x, game.player.y);
+                assert!(game.city.kind(mx, my) < 100);
+            }
+            (game.player.x - start.0).hypot((game.player.y - start.1) * 2.0)
+        };
+        let (mut plain, mut assisted) = (0.0, 0.0);
+        for seed in 0..20 {
+            for key in [UP, DOWN, LEFT, RIGHT] {
+                plain += walk(seed, key) / 80.0;
+                assisted += walk(seed, key | ASSIST) / 80.0;
+            }
+        }
+        println!("average walk {plain} without assist, {assisted} with");
+        assert!(assisted > plain * 1.5);
     }
 }

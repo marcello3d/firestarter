@@ -1,5 +1,6 @@
 // Loads the Rust game and connects it to the canvas, keyboard and speakers.
 const KEYS = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8, KeyA: 16, Enter: 32, ShiftRight: 64, F2: 128 };
+const ASSIST = 256; // steering by touch: slide along walls
 const SIREN = 1, FIRE = 2, SWITCH_MUSIC = 4;
 
 let held = 0;
@@ -78,13 +79,8 @@ function connectTouch() {
   const burn = document.getElementById("burn");
   const { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } = KEYS;
   const DIRECTIONS = ArrowUp | ArrowDown | ArrowLeft | ArrowRight;
-  // Clockwise from right, an eighth of a turn each.
-  const EIGHTHS = [
-    ArrowRight, ArrowRight | ArrowDown, ArrowDown, ArrowDown | ArrowLeft,
-    ArrowLeft, ArrowLeft | ArrowUp, ArrowUp, ArrowUp | ArrowRight,
-  ];
-  const DEAD = 10, REACH = 48; // pixels
-  let thumb = null, centerX = 0, centerY = 0, eighth = null;
+  const DEAD = 8, REACH = 36; // pixels
+  let thumb = null, centerX = 0, centerY = 0, heading = null;
   const burning = new Set();
 
   function steer(x, y) {
@@ -97,16 +93,20 @@ function connectTouch() {
       dx = x - centerX;
       dy = y - centerY;
     }
+    let keys = 0;
     if (distance < DEAD) {
-      eighth = null;
+      heading = null;
     } else {
-      // Streets drop one pixel for every two across, so stretch the angle to
-      // match: pointing along a street then walks along it.
-      const turn = (Math.atan2(dy * 2, dx) / (Math.PI / 4) + 8) % 8;
-      const off = eighth === null ? 8 : Math.abs(((turn - eighth + 12) % 8) - 4);
-      if (off > 0.7) eighth = Math.round(turn) % 8; // past halfway, so it does not flicker
+      // Every street runs diagonally, 27 degrees off level, so diagonals get
+      // most of the circle. Edges move away from the current heading, so it
+      // does not flicker between two.
+      const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+      const level = heading === "level" ? 14 : 8, upright = heading === "upright" ? 62 : 68;
+      heading = angle < level ? "level" : angle > upright ? "upright" : "street";
+      if (heading !== "upright") keys |= dx < 0 ? ArrowLeft : ArrowRight;
+      if (heading !== "level") keys |= dy < 0 ? ArrowUp : ArrowDown;
     }
-    held = (held & ~DIRECTIONS) | (eighth === null ? 0 : EIGHTHS[eighth]);
+    held = (held & ~DIRECTIONS) | ASSIST | keys;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
 
@@ -121,7 +121,7 @@ function connectTouch() {
       const onPad = Math.hypot(event.clientX - padX, event.clientY - padY) < box.width / 2;
       centerX = onPad ? padX : event.clientX;
       centerY = onPad ? padY : event.clientY;
-      eighth = null;
+      heading = null;
       steer(event.clientX, event.clientY);
       tapped |= held & DIRECTIONS;
     } else {
@@ -137,7 +137,7 @@ function connectTouch() {
   const release = (event) => {
     if (event.pointerId === thumb) {
       thumb = null;
-      held &= ~DIRECTIONS;
+      held &= ~(DIRECTIONS | ASSIST);
       knob.style.transform = "";
     }
     if (burning.delete(event.pointerId) && !burning.size) {
